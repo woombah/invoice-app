@@ -1,0 +1,378 @@
+{
+  "extensions": [
+    {
+      "kind": "CONTROLLER",
+      "name": "saveCustomer",
+      "uniqueName": "invoice~customer_CONTROLLER_post",
+      "method": "post",
+      "type": "GROOVY",
+      "uri": "invoice/customer",
+      "sourceHostingKey": "extensions/controllers/groovy/invoice.groovy"
+    },
+    {
+      "kind": "CONTROLLER",
+      "name": "manual",
+      "uniqueName": "invoice~manual_CONTROLLER_post",
+      "method": "post",
+      "type": "GROOVY",
+      "uri": "invoice/manual",
+      "sourceHostingKey": "extensions/controllers/groovy/invoice.groovy"
+    },
+    {
+      "kind": "CONTROLLER",
+      "name": "batch",
+      "uniqueName": "invoice~batch_CONTROLLER_post",
+      "method": "post",
+      "type": "GROOVY",
+      "uri": "invoice/batch",
+      "sourceHostingKey": "extensions/controllers/groovy/invoice.groovy"
+    },
+    {
+      "kind": "CONTROLLER",
+      "name": "exportSavedInvoices",
+      "uniqueName": "invoice~export_CONTROLLER_post",
+      "method": "post",
+      "type": "GROOVY",
+      "uri": "invoice/export",
+      "sourceHostingKey": "extensions/controllers/groovy/invoice.groovy"
+    },
+    {
+      "name": "renderPage",
+      "uri": "/api/fe/invoice",
+      "method": "",
+      "type": "GROOVY",
+      "kind": "FILTER",
+      "sourceHostingKey": "extensions/filters/groovy/FEFilter.groovy",
+      "uniqueName": "~api~fe~invoice_FILTER_"
+    },
+    {
+      "kind": "CONTROLLER",
+      "name": "migrateLegacyInvoiceData",
+      "uniqueName": "invoice~bootstrap_CONTROLLER_post",
+      "method": "post",
+      "type": "GROOVY",
+      "uri": "invoice/bootstrap",
+      "sourceHostingKey": "extensions/controllers/groovy/invoice.groovy"
+    }
+  ],
+  "securityProfiles": [
+    {
+      "name": "invoice-user",
+      "description": "Local invoice workspace access",
+      "defaultCreateAllowed": false,
+      "defaultReadAllowed": false,
+      "defaultUpdateAllowed": false,
+      "defaultDeleteAllowed": false,
+      "assetKeyFilters": [
+        "invoice-workspace/issued/*.pdf;CR",
+        "invoice-workspace/snapshots/*.json;R"
+      ],
+      "accessRules": [
+        "InvoiceCustomer workspace access",
+        "IssuedInvoice workspace access",
+        "IssuedInvoiceLine workspace access"
+      ]
+    }
+  ],
+  "types": [
+    {
+      "name": "InvoiceCustomer",
+      "description": "Customer master data for the invoice workspace",
+      "properties": [
+        {
+          "name": "id",
+          "dataType": "INTEGER",
+          "required": true,
+          "primaryKey": true,
+          "autoID": true
+        },
+        {
+          "name": "companyId",
+          "dataType": "STRING",
+          "required": true,
+          "primaryKey": false,
+          "autoID": false
+        },
+        {
+          "name": "company",
+          "dataType": "STRING",
+          "required": true,
+          "primaryKey": false,
+          "autoID": false
+        },
+        {
+          "name": "street",
+          "dataType": "STRING",
+          "required": false,
+          "primaryKey": false,
+          "autoID": false
+        },
+        {
+          "name": "streetNo",
+          "dataType": "STRING",
+          "required": false,
+          "primaryKey": false,
+          "autoID": false
+        },
+        {
+          "name": "zip",
+          "dataType": "STRING",
+          "required": false,
+          "primaryKey": false,
+          "autoID": false
+        },
+        {
+          "name": "city",
+          "dataType": "STRING",
+          "required": false,
+          "primaryKey": false,
+          "autoID": false
+        },
+        {
+          "name": "salutation",
+          "dataType": "STRING",
+          "required": false,
+          "primaryKey": false,
+          "autoID": false
+        },
+        {
+          "name": "firstName",
+          "dataType": "STRING",
+          "required": false,
+          "primaryKey": false,
+          "autoID": false
+        },
+        {
+          "name": "lastName",
+          "dataType": "STRING",
+          "required": false,
+          "primaryKey": false,
+          "autoID": false
+        },
+        {
+          "name": "orderRef",
+          "dataType": "STRING",
+          "required": false,
+          "primaryKey": false,
+          "autoID": false
+        },
+        {
+          "name": "paymentTerms",
+          "dataType": "STRING",
+          "required": false,
+          "primaryKey": false,
+          "autoID": false
+        },
+        {
+          "name": "contract1",
+          "dataType": "CLOB",
+          "required": false,
+          "primaryKey": false,
+          "autoID": false
+        },
+        {
+          "name": "contract2",
+          "dataType": "CLOB",
+          "required": false,
+          "primaryKey": false,
+          "autoID": false
+        },
+        {
+          "name": "contractDate",
+          "dataType": "STRING",
+          "required": false,
+          "primaryKey": false,
+          "autoID": false
+        }
+      ]
+    },
+    {
+      "name": "IssuedInvoice",
+      "description": "Persisted invoice and private PDF asset reference",
+      "properties": [
+        {
+          "name": "number",
+          "dataType": "INTEGER",
+          "required": true,
+          "primaryKey": true,
+          "autoID": false
+        },
+        {
+          "name": "customerName",
+          "dataType": "STRING",
+          "required": true,
+          "primaryKey": false,
+          "autoID": false
+        },
+        {
+          "name": "pdfKey",
+          "dataType": "STRING",
+          "required": true,
+          "primaryKey": false,
+          "autoID": false
+        },
+        {
+          "name": "source",
+          "dataType": "STRING",
+          "required": false,
+          "primaryKey": false,
+          "autoID": false
+        },
+        {
+          "name": "periodFrom",
+          "dataType": "STRING",
+          "required": false,
+          "primaryKey": false,
+          "autoID": false
+        },
+        {
+          "name": "periodTo",
+          "dataType": "STRING",
+          "required": false,
+          "primaryKey": false,
+          "autoID": false
+        },
+        {
+          "name": "billingDetails",
+          "dataType": "CLOB",
+          "required": false,
+          "primaryKey": false,
+          "autoID": false
+        },
+        {
+          "name": "netAmount",
+          "dataType": "DECIMAL",
+          "required": false,
+          "primaryKey": false,
+          "autoID": false
+        },
+        {
+          "name": "vatAmount",
+          "dataType": "DECIMAL",
+          "required": false,
+          "primaryKey": false,
+          "autoID": false
+        },
+        {
+          "name": "grossAmount",
+          "dataType": "DECIMAL",
+          "required": false,
+          "primaryKey": false,
+          "autoID": false
+        },
+        {
+          "name": "savedAt",
+          "dataType": "DATE",
+          "required": false,
+          "primaryKey": false,
+          "autoID": false
+        },
+        {
+          "name": "savedBy",
+          "dataType": "STRING",
+          "required": false,
+          "primaryKey": false,
+          "autoID": false
+        }
+      ]
+    },
+    {
+      "name": "IssuedInvoiceLine",
+      "description": "Immutable position on a saved invoice",
+      "properties": [
+        {
+          "name": "id",
+          "dataType": "INTEGER",
+          "required": true,
+          "primaryKey": true,
+          "autoID": true
+        },
+        {
+          "name": "invoiceNumber",
+          "dataType": "INTEGER",
+          "required": true,
+          "primaryKey": false,
+          "autoID": false
+        },
+        {
+          "name": "lineOrder",
+          "dataType": "INTEGER",
+          "required": true,
+          "primaryKey": false,
+          "autoID": false
+        },
+        {
+          "name": "positionLabel",
+          "dataType": "STRING",
+          "required": true,
+          "primaryKey": false,
+          "autoID": false
+        },
+        {
+          "name": "description",
+          "dataType": "CLOB",
+          "required": true,
+          "primaryKey": false,
+          "autoID": false
+        },
+        {
+          "name": "quantity",
+          "dataType": "STRING",
+          "required": true,
+          "primaryKey": false,
+          "autoID": false
+        },
+        {
+          "name": "unit",
+          "dataType": "STRING",
+          "required": true,
+          "primaryKey": false,
+          "autoID": false
+        },
+        {
+          "name": "unitPrice",
+          "dataType": "DECIMAL",
+          "required": true,
+          "primaryKey": false,
+          "autoID": false
+        },
+        {
+          "name": "netAmount",
+          "dataType": "DECIMAL",
+          "required": true,
+          "primaryKey": false,
+          "autoID": false
+        }
+      ]
+    }
+  ],
+  "accessRules": [
+    {
+      "name": "InvoiceCustomer workspace access",
+      "type": "InvoiceCustomer",
+      "allowCreate": "YES",
+      "allowRead": "YES",
+      "allowUpdate": "YES",
+      "allowDelete": "NO",
+      "filters": []
+    },
+    {
+      "name": "IssuedInvoice workspace access",
+      "type": "IssuedInvoice",
+      "allowCreate": "YES",
+      "allowRead": "YES",
+      "allowUpdate": "NO",
+      "allowDelete": "NO",
+      "filters": []
+    },
+    {
+      "name": "IssuedInvoiceLine workspace access",
+      "type": "IssuedInvoiceLine",
+      "allowCreate": "YES",
+      "allowRead": "YES",
+      "allowUpdate": "NO",
+      "allowDelete": "NO",
+      "filters": []
+    }
+  ]
+}

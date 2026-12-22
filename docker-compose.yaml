@@ -1,0 +1,151 @@
+services:
+  core:
+    image: ${ARGO_CORE_IMAGE:-raven.nexaro.cloud/cosboo/argo-core:${TAG:-V-6.4.0}}
+    restart: unless-stopped
+    pull_policy: ${ARGO_CORE_PULL_POLICY:-missing}
+    labels:
+      cloud.nexaro.argo-holster.managed: "true"
+      cloud.nexaro.argo-holster.component: core
+    env_file:
+      - .env
+    environment:
+      TZ: ${TZ:-Europe/Berlin}
+
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-argo_db}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-argo_user}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?}
+      SPRING_DATASOURCE_DRIVER_CLASS_NAME: org.postgresql.Driver
+      SPRING_JPA_PROPERTIES_HIBERNATE_DIALECT: org.hibernate.dialect.PostgreSQLDialect
+      SPRING_JPA_PROPERTIES_HIBERNATE_JDBC_LOB_NON_CONTEXTUAL_CREATION: "true"
+      SPRING_JPA_HIBERNATE_DDL_AUTO: none
+      SPRING_JPA_SHOW_SQL: "false"
+
+      SPRING_FLYWAY_ENABLED: "true"
+      SPRING_FLYWAY_LOCATIONS: classpath:/db/migration/postgresql
+      SPRING_FLYWAY_BASELINE_ON_MIGRATE: "false"
+      SPRING_FLYWAY_BASELINE_VERSION: "0"
+
+      SPRING_MESSAGES_BASENAME: "hs://assets/i18n/messages,classpath:messages"
+      ARGO_API_BASE_URL: https://${DOMAIN:?}
+      TEMPLATES_ENGINE_URL_BASES: http://nginx/
+      ASSETS_BASE_URL: ${ASSETS_BASE_URL:-/assets/}
+      TEMPLATE_CACHE_SECONDS: "3600"
+      DEV_TOOLS: ${DEV_TOOLS:-false}
+      SECURITY_PUBLICURIGETPATTERNS: /assets/**,/fe/**
+      SECURITY_PUBLICURIPOSTPATTERNS: /fe/**
+      LOGGING_LEVEL_COM_CN: DEBUG
+
+      MAIL_SENDER: ${MAIL_SENDER:-}
+      SPRING_MAIL_HOST: ${SMTP_HOST:-smtp.gmail.com}
+      SPRING_MAIL_PORT: ${SMTP_PORT:-587}
+      SPRING_MAIL_USERNAME: ${SMTP_USERNAME:-}
+      SPRING_MAIL_PASSWORD: ${SMTP_PASSWORD:-}
+      MAIL_ALLOWED_RECIPIENTS: "*"
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH: "true"
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE: "true"
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_SSL_TRUST: ${SMTP_HOST:-smtp.gmail.com}
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_SSL_PROTOCOLS: TLSv1.2 TLSv1.3
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_CONNECTIONTIMEOUT: "10000"
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_TIMEOUT: "10000"
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_WRITETIMEOUT: "10000"
+      SPRING_MAIL_PROPERTIES_MAIL_DEBUG: "false"
+      SPRING_MAIL_TEST_CONNECTION: ${SPRING_MAIL_TEST_CONNECTION:-false}
+      MANAGEMENT_HEALTH_MAIL_ENABLED: "false"
+
+      SERVER_PORT: ${ARGO_SERVER_PORT:-8080}
+      SERVER_SERVLET_CONTEXT_PATH: ${ARGO_CONTEXT_PATH:-/api}
+      SPRING_SERVLET_MULTIPART_MAX_FILE_SIZE: ${SPRING_SERVLET_MULTIPART_MAX_FILE_SIZE:-25MB}
+      SPRING_SERVLET_MULTIPART_MAX_REQUEST_SIZE: ${SPRING_SERVLET_MULTIPART_MAX_REQUEST_SIZE:-30MB}
+      MANAGEMENT_ENDPOINTS_ENABLED_BY_DEFAULT: "true"
+      MANAGEMENT_ENDPOINT_HEALTH_ENABLED: "true"
+      MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE: health,info
+
+      SERVER_SERVLET_SESSION_COOKIE_SECURE: "false"
+      SERVER_SERVLET_SESSION_COOKIE_SAMESITE: Lax
+      CLUSTER_ENABLED: "false"
+      CLUSTER_NODE_REGISTRATION_ENABLED: "false"
+      SPRING_TASK_SCHEDULING_POOL_SIZE: "0"
+      SPRING_TASK_EXECUTION_POOL_CORE_SIZE: "0"
+      SPRING_APPLICATION_ADMIN_ENABLED: "false"
+      AWS_EC2_METADATA_DISABLED: "true"
+      # Core initializes the AWS SDK even when no AWS-backed integration is
+      # configured. Inert values keep that initialization local and prevent
+      # metadata/provider lookup; real deployments can override them.
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-disabled}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-disabled}
+      AWS_REGION: ${AWS_REGION:-us-east-1}
+      VOROS_MASTER_KEY: ${VOROS_MASTER_KEY:?}
+      VOROS_ALLOW_LOCAL_MCP: ${VOROS_ALLOW_LOCAL_MCP:-false}
+      VOROS_TRUST_PROXY_HEADERS: ${VOROS_TRUST_PROXY_HEADERS:-false}
+      INSTANCEID_ID: ${ARGO_HOLSTER_INSTANCE:?}
+      SERVER_FORWARD_HEADERS_STRATEGY: native
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-postgres,nocluster}
+
+    healthcheck:
+      test: [ "CMD-SHELL", "test -n \"$${POSTGRES_PASSWORD}\" && test -n \"$${VOROS_MASTER_KEY}\" && wget -qO- http://localhost:${ARGO_SERVER_PORT:-8080}${ARGO_CONTEXT_PATH:-/api}/health >/dev/null 2>&1" ]
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_period: 120s
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      # Compose scopes this logical volume to the Coolify application/project.
+      # Never assign a global volume name here: multiple holsters share a host.
+      - argo-core-default:/app/DEFAULT
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    labels:
+      cloud.nexaro.argo-holster.managed: "true"
+      cloud.nexaro.argo-holster.component: postgres
+    expose:
+      - "5432"
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-argo_db}
+      POSTGRES_USER: ${POSTGRES_USER:-argo_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+    volumes:
+      # Compose scopes this logical volume to the Coolify application/project.
+      - argo-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: [ "CMD-SHELL", "test -n \"$${POSTGRES_PASSWORD}\" && pg_isready -U ${POSTGRES_USER:-argo_user} -d ${POSTGRES_DB:-argo_db}" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  nginx:
+    build:
+      context: .
+      dockerfile: Dockerfile.nginx
+    restart: unless-stopped
+    labels:
+      cloud.nexaro.argo-holster.managed: "true"
+      cloud.nexaro.argo-holster.component: nginx
+    expose:
+      - "80"
+    environment:
+      DOMAIN: ${DOMAIN:?}
+      ARGO_SERVER_PORT: ${ARGO_SERVER_PORT:-8080}
+      ARGO_CONTEXT_PATH: ${ARGO_CONTEXT_PATH:-/api}
+      ARGO_UPSTREAM_HOST: core
+      ASSETS_UPSTREAM: ${ASSETS_UPSTREAM:?}
+      TEMPLATES_UPSTREAM: ${TEMPLATES_UPSTREAM:?}
+      ARGO_HOLSTER_INSTANCE: ${ARGO_HOLSTER_INSTANCE:?}
+    depends_on:
+      core:
+        condition: service_healthy
+    healthcheck:
+      test: [ "CMD-SHELL", "test -n \"$${ASSETS_UPSTREAM}\" && test -n \"$${TEMPLATES_UPSTREAM}\" && test -n \"$${ARGO_HOLSTER_INSTANCE}\" && wget -qO- http://127.0.0.1/health >/dev/null && wget -qO- http://127.0.0.1/templates/stage/globals.ftl >/dev/null" ]
+      interval: 30s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+volumes:
+  argo-postgres-data:
+  argo-core-default:

@@ -1,0 +1,92 @@
+/* Workspace layout. Colors, controls and surfaces come from the nx.js theme. */
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body, h1, h2, h3, p, dl, dd { margin: 0 }
+body { color: var(--color-text); background: var(--color-background); font: 1rem/1.5 var(--font-family) }
+h1 { font-size: clamp(1.55rem, 3vw, 2rem); line-height: 1.2 }
+h2, h3 { font-size: 1rem }
+a { color: var(--color-primary); text-underline-offset: .2em }
+small, .muted, .pagination > span, .history-export-footer span, .account span, .detail-facts dt, .line-net span {
+    color: var(--color-text-secondary);
+}
+.workspace { display: grid; grid-template-columns: 13.25rem minmax(0, 1fr); min-height: 100dvh }
+.sidebar { padding: 1.25rem 1rem; border-inline-end: 1px solid var(--color-border); display: flex; flex-direction: column; gap: 1.25rem }
+.brand { display: inline-flex; align-items: center; width: fit-content }
+.brand img { display: block; width: 116px; height: auto }
+.sidebar nav { display: grid; gap: .25rem }
+.account { display: grid; justify-items: start; gap: .35rem; margin-top: auto; overflow-wrap: anywhere; font-size: .88rem }
+.content { min-width: 0; width: min(100%, 78rem); padding: clamp(1rem, 3.5vw, 2.75rem); margin-inline: auto }
+.page-header, .section-header, .actions, .pagination { display: flex; align-items: center; gap: .65rem; flex-wrap: wrap }
+.page-header, .section-header { justify-content: space-between; margin-bottom: 1rem }
+.panel { min-width: 0; margin-bottom: 1rem }
+.compact { max-width: 39rem }
+.fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem }
+.invoice-meta { grid-template-columns: minmax(11rem, 1.6fr) repeat(3, minmax(8rem, 1fr)) }
+.wide { grid-column: 1 / -1 }
+.actions { justify-content: flex-end; margin-top: .9rem }
+.invoice-footer { display: grid; justify-items: end; margin-top: 1rem }
+.totals { width: min(100%, 17rem); font-variant-numeric: tabular-nums }
+.totals div { display: flex; justify-content: space-between; padding-block: .3rem }
+.totals div:last-child { border-top: 1px solid var(--color-border); padding-top: .6rem; font-weight: 600 }
+.customer-layout, .invoice-detail { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; align-items: start }
+.table-wrap, nx-grid { min-width: 0; max-width: 100% }
+.table-wrap { margin-top: .6rem }
+.notice { display: block; margin-block: .6rem }
+.status:not(:empty) { margin-top: .6rem; color: var(--color-success-text) }
+.batch-panel { max-width: 62rem }
+.batch-panel form > nx-input { width: min(100%, 15rem) }
+.batch-preview, .source-preview, .billing-details { margin-top: .9rem }
+.batch-preview { padding-top: .8rem; border-top: 1px solid var(--color-border) }
+.batch-preview .section-header { justify-content: flex-start }
+.login { min-height: 100dvh; display: grid; place-items: center; padding: 1rem }
+.login-panel { width: min(100%, 28rem) }
+.login-panel .brand { margin-bottom: 1rem }
+.login-panel p { margin-block: .5rem 1rem; color: var(--color-text-secondary) }
+.login-panel form { display: grid; gap: .8rem }
+.ledger-header { padding: 1rem 1.1rem 0; margin-bottom: .75rem }
+.ledger-heading, .history-dates, .history-actions { display: flex; align-items: center; gap: .55rem; flex-wrap: wrap }
+.ledger-table { margin: 0 }
+.grid-caption { display: block; font-size: .78rem }
+.ledger-empty { padding: 1rem 1.15rem; display: grid; justify-items: start; gap: .75rem }
+.pagination { border-top: 1px solid var(--color-border); padding: .65rem 1.1rem }
+.pagination > span { margin-right: auto }
+.download-feedback { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .75rem }
+.line { display: grid; grid-template-columns: 1.25rem minmax(8rem, 2fr) minmax(4rem, .65fr) minmax(4rem, .65fr) minmax(5.5rem, .9fr) minmax(4rem, .75fr) auto; gap: .6rem; align-items: end; padding-block: .65rem; border-bottom: 1px solid var(--color-border) }
+.line-number, .line-net { padding-bottom: .55rem; font-variant-numeric: tabular-nums }
+.line-net { display: grid; justify-items: end }
+.line-net output { font-weight: 600 }
+.detail-back { display: inline-block; margin-bottom: .5rem }
+.history-filters { display: grid; grid-template-columns: minmax(10rem, 1fr) auto auto; align-items: end; gap: .75rem; padding: 0 1.1rem .9rem }
+.history-dates { flex-wrap: nowrap; align-items: end }
+.history-dates nx-datepicker { min-width: 8.5rem }
+.history-error, .history-export-feedback { padding-inline: 1.1rem }
+.history-export-footer { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .55rem; padding: .65rem 1.1rem }
+.history-export-feedback .status:not(:empty) { margin: 0 0 .75rem }
+@media (max-width: 1050px) {
+    .history-filters { grid-template-columns: minmax(10rem, 1fr) auto }
+    .history-actions { grid-column: 1 / -1; justify-content: flex-end }
+    .invoice-meta { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+    .customer-layout { grid-template-columns: 1fr }
+}
+@media (max-width: 950px) {
+    .line { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+    .line-number, .line > [name=Description] { grid-column: 1 / -1 }
+    .line-number { padding-bottom: 0 }
+}
+@media (max-width: 720px) {
+    .workspace { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr }
+    .sidebar { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: .55rem; padding: .65rem 1rem; border-inline-end: 0; border-bottom: 1px solid var(--color-border) }
+    .sidebar nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-area: 2 / 1 / 3 / -1 }
+    .account { margin-top: 0 }
+    .account span { display: none }
+}
+@media (max-width: 650px) {
+    .invoice-detail { grid-template-columns: 1fr; gap: 0 }
+    .history-filters { grid-template-columns: 1fr }
+    .history-dates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) }
+    .history-dates nx-datepicker { min-width: 0 }
+}
+.page-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem }
+.customer-search { flex: 1; max-width: 28rem }
+.customer-editor { display: grid; gap: 1rem; max-width: 54rem }
+.customer-editor .actions { margin-top: 0 }

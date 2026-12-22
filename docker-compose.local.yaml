@@ -1,0 +1,80 @@
+name: invoice-holster
+services:
+  nginx:
+    image: nginx:alpine
+    build: !reset null
+    healthcheck: !reset null
+    ports:
+      - "127.0.0.1:8098:80"
+    volumes:
+      - ./local/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./frontend/src/templates:/srv/templates:ro
+      - ./frontend/src/assets:/srv/assets:ro
+    depends_on: !override
+      core:
+        condition: service_started
+  core:
+    image: eclipse-temurin:25-jre
+    working_dir: /app
+    command: ["java", "-jar", "/app/core.jar"]
+    healthcheck:
+      test:
+        - CMD
+        - bash
+        - -ec
+        - |
+          exec 3<>/dev/tcp/127.0.0.1/8080
+          printf 'GET /api/health HTTP/1.0\r\nHost: localhost\r\n\r\n' >&3
+          read -r status <&3
+          [[ "$$status" == *" 200 "* ]]
+    ports:
+      - "127.0.0.1:8099:8080"
+    environment:
+      TZ: Europe/Berlin
+      SERVER_PORT: 8080
+      SERVER_SERVLET_CONTEXT_PATH: /api
+      SPRING_PROFILES_ACTIVE: postgres,nocluster
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/invoice
+      SPRING_DATASOURCE_DRIVER_CLASS_NAME: org.postgresql.Driver
+      SPRING_DATASOURCE_USERNAME: invoice
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?Run ./argo.sh start}
+      VOROS_MASTER_KEY: ${VOROS_MASTER_KEY:?Run ./argo.sh start}
+      SPRING_FLYWAY_LOCATIONS: classpath:/db/migration/postgresql
+      SPRING_JPA_HIBERNATE_DDL_AUTO: none
+      CLUSTER_ENABLED: "false"
+      INSTANCEID_ID: invoice-holster
+      AWS_EC2_METADATA_DISABLED: "true"
+      AWS_ACCESS_KEY_ID: disabled
+      AWS_SECRET_ACCESS_KEY: disabled
+      AWS_REGION: eu-central-1
+      MANAGEMENT_HEALTH_MAIL_ENABLED: "false"
+      SPRING_MAIL_TEST_CONNECTION: "false"
+      ARGO_API_BASE_URL: http://127.0.0.1:8098
+      TEMPLATES_ENGINE_URL_BASES: http://nginx/
+      SECURITY_PUBLICURIGETPATTERNS: /fe/invoice
+      SECURITY_PUBLICURIPOSTPATTERNS: /extensions/execute/invoice/customer,/extensions/execute/invoice/manual,/extensions/execute/invoice/batch
+      SPRING_SERVLET_MULTIPART_MAX_FILE_SIZE: 2MB
+      SPRING_SERVLET_MULTIPART_MAX_REQUEST_SIZE: 3MB
+      INVOICE_ORIGIN: http://127.0.0.1:8098
+    volumes: !override
+      - ${ARGO_CORE_JAR:?Set ARGO_CORE_JAR}:/app/core.jar:ro
+      - argo-core-default:/app/DEFAULT
+      - ./.local/data:/invoice-data:ro
+      - ./local/invoice-resources:/invoice-resources:ro
+      - ./.local/deps:/invoice-deps:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: invoice
+      POSTGRES_USER: invoice
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run ./argo.sh start}
+    volumes: !override
+      - argo-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "invoice", "-d", "invoice"]
+      interval: 3s
+      timeout: 3s
+      retries: 20

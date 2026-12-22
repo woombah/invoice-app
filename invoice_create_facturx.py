@@ -1,7 +1,7 @@
 import csv
-import locale
 import os
 import tempfile
+from xml.sax.saxutils import escape
 import xml.etree.ElementTree as ET
 from decimal import Decimal, ROUND_HALF_UP
 from datetime import date, datetime, timedelta
@@ -71,12 +71,10 @@ def create_invoice(pdf_file, invoice_number, customer_info, items):
         "address": "Am Studio 20A, 12489 Berlin",
         "phone": "Telefon +49 30 4672 2800",
         "mail": "info@cosboo.de",
-        "logo": "COSBOO Logo NEU Blue klein.png",
+        "logo": str(Path(__file__).with_name("COSBOO Logo NEU Blue klein.png")),
         "intro_text": "Sehr geehrte Damen und Herren,<br /><br />"
     }
 
-    # Set the desired locale (German)
-    locale.setlocale(locale.LC_ALL, 'de_DE.utf-8')
     # Add the invoice number and date
     invoice_number_text = f"<b>RECHNUNG {invoice_number}</b>"
     invoice_date_text = f"Berlin, {date.today().strftime('%d.%m.%Y')}"
@@ -88,9 +86,8 @@ def create_invoice(pdf_file, invoice_number, customer_info, items):
     bottom_margin = 100  # Increased the bottom margin to bring the footer closer to the bottom
 
     # define bill values
-    total = 0.0
-    tax_rate = 0.19  
-    tax = 0.0
+    total = Decimal("0.00")
+    tax_rate = Decimal("0.19")
 
     # Create the PDF with custom margins
     doc = SimpleDocTemplate(
@@ -157,11 +154,11 @@ def create_invoice(pdf_file, invoice_number, customer_info, items):
     customer_paragraph_style.fontName = "InvoiceSans"
     customer_paragraph_style.fontSize = 10
     customer_paragraph_style.leftIndent = -6
-    customer_paragraph = Paragraph(f"{customer_info['name']}<br />"
-                                   f"{customer_info['salutation']} {customer_info['firstName']} "
-                                   f"{customer_info['lastName']}<br />"
-                                   f"{customer_info['street']} {customer_info['streetNo']} <br />"
-                                   f"{customer_info['zip']} {customer_info['city']}", customer_paragraph_style)
+    customer_paragraph = Paragraph(f"{escape(customer_info['name'])}<br />"
+                                   f"{escape(customer_info['salutation'])} {escape(customer_info['firstName'])} "
+                                   f"{escape(customer_info['lastName'])}<br />"
+                                   f"{escape(customer_info['street'])} {escape(customer_info['streetNo'])} <br />"
+                                   f"{escape(customer_info['zip'])} {escape(customer_info['city'])}", customer_paragraph_style)
     elements.append(Spacer(0, 0.05 * inch))
     elements.append(customer_paragraph)
 
@@ -179,7 +176,7 @@ def create_invoice(pdf_file, invoice_number, customer_info, items):
     invoice_number_paragraph_style.fontName = "InvoiceSans"
     invoice_number_paragraph_style.fontSize = 10
     invoice_number_paragraph_style.leftIndent = -6
-    invoice_number_paragraph = Paragraph(f"{invoice_number_text}<br />{customer_info['orderRef']}",
+    invoice_number_paragraph = Paragraph(f"{invoice_number_text}<br />{escape(customer_info['orderRef'])}",
                                          invoice_number_paragraph_style)
     elements.append(Spacer(0, 0.6 * inch))
     elements.append(invoice_number_paragraph)
@@ -189,8 +186,8 @@ def create_invoice(pdf_file, invoice_number, customer_info, items):
     intro_text_paragraph_style.fontName = "InvoiceSans"
     intro_text_paragraph_style.fontSize = 10
     intro_text_paragraph_style.leftIndent = -6
-    intro_text_paragraph = Paragraph(f"{company_info['intro_text']} {customer_info['contract1']} "
-                                     f"{customer_info['contractDate'].replace('/', '.')} {customer_info['contract2']}",
+    intro_text_paragraph = Paragraph(f"{company_info['intro_text']} {escape(customer_info['contract1'])} "
+                                     f"{customer_info['contractDate'].replace('/', '.')} {escape(customer_info['contract2'])}",
                                      intro_text_paragraph_style)
     elements.append(Spacer(0, 0.2 * inch))
     elements.append(intro_text_paragraph)
@@ -216,23 +213,10 @@ def create_invoice(pdf_file, invoice_number, customer_info, items):
                            Paragraph("<b>Gesamtpreis</b>", table_header_right_paragraph_style)
                            )]
 
-    # Calculate the subtotal for all items
-    subtotal_total = sum(float(item["Active"]) * float(item["Price"]) for item in items)
-    subtotal_total_str = format_currency(subtotal_total, 'EUR', locale='de_DE')
-
-    # Iterate through each item and add it to the table
-    for pos, item in enumerate(items, start=1):
-        try:
-            active_raw = float(item["Active"])
-            active_value = int(active_raw) if active_raw.is_integer() else active_raw
-            #active_value = int(float(item["Active"]))  # Convert 'Active' to an integer
-            price_value = float(item["Price"])  # Convert 'Price' to a float
-        except (ValueError, TypeError):
-            # Handle conversion errors by setting default values
-            active_value = 0
-            price_value = 0.0
-
-        item_total = round(float(active_value) * price_value, 2)
+    for item in items:
+        active_value = Decimal(str(item["Active"]))
+        price_value = money(item["Price"])
+        item_total = money(active_value * price_value)
         total += item_total
 
         # Convert the total to a string and add the Euro symbol (€)
@@ -240,21 +224,22 @@ def create_invoice(pdf_file, invoice_number, customer_info, items):
         # price_str = locale.currency(price_value, grouping=True, symbol=True)
         price_str = format_currency(price_value, 'EUR', locale='de_DE')
         einheit = (item['Unit'])
-        description = Paragraph(f"{item['Description']} <br />"
+        description = Paragraph(f"{escape(item['Description']).replace(chr(10), '<br />')} <br />"
                                 f"{customer_info['periodStart'].replace('/', '.')} - "
                                 f"{customer_info['periodEnd'].replace('/', '.')}",
                                 body_style)
         pos = (item['Pos'])
 
         # Create a list that represents a row for the current item and append it
-        anzahl_display = str(active_value).replace(".", ",")
+        anzahl_display = format(active_value.normalize(), "f").replace(".", ",")
         row = [pos, anzahl_display, einheit, description, price_str, item_total_str]
 
         #row = [pos, active_value, einheit, description, price_str, item_total_str]
         details_table_data.append(row)
 
     # Update the tax for this invoice
-    tax += (subtotal_total * tax_rate)
+    subtotal_total_str = format_currency(total, "EUR", locale="de_DE")
+    tax = money(total * tax_rate)
     tax_str = format_currency(tax, 'EUR', locale='de_DE')
 
     # Calculate "Grand Total" (total plus tax)
@@ -439,7 +424,7 @@ def build_facturx_xml(invoice_number, customer_info, items):
         add_text(
             delivery,
             "ram:BilledQuantity",
-            xml_decimal(quantity),
+            format(quantity, "f"),
             {"unitCode": zugferd_unit_code(item.get("Unit"))},
         )
 
