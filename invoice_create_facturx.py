@@ -76,7 +76,7 @@ def create_invoice(pdf_file, invoice_number, customer_info, items):
     }
 
     # Set the desired locale (German)
-    locale.setlocale(locale.LC_ALL, 'de_DE.utf-8')
+    # locale.setlocale(locale.LC_ALL, 'de_DE.utf-8')
     # Add the invoice number and date
     invoice_number_text = f"<b>RECHNUNG {invoice_number}</b>"
     invoice_date_text = f"Berlin, {date.today().strftime('%d.%m.%Y')}"
