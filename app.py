@@ -2,6 +2,8 @@ import streamlit as st
 import pandas as pd
 from pathlib import Path
 from invoice_create_facturx import create_facturx_invoice, group_invoice_rows, clear_string
+from io import BytesIO
+from zipfile import ZipFile
 
 st.set_page_config(page_title="Rechnungsverwaltung", layout="wide")
 st.title("Rechnungsverwaltung")
@@ -222,6 +224,8 @@ def show_manual_invoice():
         customer_details = selected_customer.fillna("").iloc[0].to_dict()
         if st.session_state.get("manual_invoice_customer_id") != selected_customer_id:
             st.session_state["manual_invoice_items"] = []
+            st.session_state.pop("manual_pdf_data", None)
+            st.session_state.pop("manual_pdf_name", None)
             st.session_state["manual_invoice_customer_id"] = selected_customer_id
         description = st.text_input("Beschreibung")
         quantity = st.number_input("Menge", min_value=0.0, value=1.0, step=0.01)
@@ -282,13 +286,27 @@ def show_manual_invoice():
                 invoice_draft["customer"],
                 invoice_draft["items"],
             )
+            st.session_state["manual_pdf_data"] = pdf_path.read_bytes()
+            st.session_state["manual_pdf_name"] = pdf_path.name
 
             st.success(f"Testrechnung erstellt: {pdf_path.name}")
+
+        if st.session_state.get("manual_pdf_data"):
+            st.download_button(
+                "PDF herunterladen",
+                data=st.session_state["manual_pdf_data"],
+                file_name=st.session_state["manual_pdf_name"],
+                mime="application/pdf",
+            )
 
 
 def show_csv_upload():
     st.header("Rechnungs-CSV hochladen")
-    uploaded_file  = st.file_uploader("Rechnungs-CSV hochladen", type=["csv"])
+    uploaded_file = st.file_uploader(
+        "Rechnungs-CSV hochladen",
+        type=["csv"],
+        on_change=lambda: st.session_state.pop("batch_zip_data", None),
+    )
     if uploaded_file is not None:
         try:
             invoice_rows = pd.read_csv(uploaded_file, dtype=str)
@@ -353,8 +371,22 @@ def show_csv_upload():
                             customer_info,
                             items,
                         )
+                    zip_buffer = BytesIO()
+                    with ZipFile(zip_buffer, "w") as zip_file:
+                        for pdf_path in planned_paths:
+                            zip_file.write(pdf_path, arcname=pdf_path.name)
+
+                    st.session_state["batch_zip_data"] = zip_buffer.getvalue()
 
                     st.success(f"{len(invoices)} Testrechnungen erstellt.")
+
+                if st.session_state.get("batch_zip_data"):
+                    st.download_button(
+                        "Rechnungen als ZIP herunterladen",
+                        data=st.session_state["batch_zip_data"],
+                        file_name="test_invoices.zip",
+                        mime="application/zip",
+                    )
 
 page = st.radio(
     "Navigation",
