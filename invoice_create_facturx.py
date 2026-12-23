@@ -522,6 +522,7 @@ def validate_facturx_xml(xml_bytes):
 def find_srgb_profile():
     candidates = [
         os.environ.get("SRGB_ICC_PROFILE"),
+        Path(__file__).resolve().parent / "assets" / "sRGB2014.icc",
         r"C:\Windows\System32\spool\drivers\color\sRGB Color Space Profile.icm",
     ]
     for candidate in candidates:
