@@ -1,0 +1,4 @@
+companyId,company,street,streetNo,zip,city,salutation,firstName,lastName,orderRef,paymentTerms,contract1,contract2,contractDate
+1,Demo Nordlicht GmbH,Musterstraße,12,10115,Berlin,Frau,Anna,Beispiel,TEST-001,14,gemäß Testvertrag vom,für die Testumgebung,01.12.2026
+2,Demo Elbwiese UG,Beispielweg,7a,01067,Dresden,Herr,Jonas,Mustermann,TEST-002,30,gemäß Testvertrag vom,für die Testumgebung,15.11.2026
+3,Demo Sonnenbogen GmbH,Testallee,25,80331,München,Frau,Lea,Musterfrau,TEST-003,7,gemäß Testvertrag vom,für die Testumgebung,01.10.2026
